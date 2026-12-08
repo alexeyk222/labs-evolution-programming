@@ -12,7 +12,7 @@ import sys
 from collections import defaultdict
 
 import numpy as np
-from scipy.stats import mannwhitneyu
+from scipy.stats import rankdata, wilcoxon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_style                                         # noqa: E402
@@ -31,6 +31,8 @@ def load(results_dir):
     with open(os.path.join(results_dir, "runs.csv"), encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             rows[r["config"]].append(r)
+    for k in rows:                                   # пары для парного критерия: по seed
+        rows[k].sort(key=lambda r: int(r["seed"]))
     hist = np.load(os.path.join(results_dir, "histories.npz"))
     return rows, hist
 
@@ -56,6 +58,25 @@ def num(v, digits=2):
 
 def fe_num(v):
     return "---" if not np.isfinite(v) else rf"\num{{{int(round(v))}}}"
+
+
+def paired_test(x, base):
+    """Двусторонний критерий знаковых рангов Уилкоксона для парных выборок.
+
+    Пара -- запуски двух конфигураций с одним seed. Нулевые разности исключаются; если модули
+    оставшихся разностей различны, p-значение вычисляется по точному распределению статистики,
+    иначе -- по нормальной аппроксимации с поправкой на совпадающие ранги. Возвращает
+    (p, направление): направление (+1 / -1) -- знак разности сумм рангов положительных и
+    отрицательных разностей x - base; если все пары совпадают, p = nan.
+    """
+    d = np.round(np.asarray(x, float) - np.asarray(base, float), 12)
+    d = d[d != 0]
+    if d.size == 0:
+        return np.nan, 0
+    exact = np.unique(np.abs(d)).size == d.size
+    p = wilcoxon(d, alternative="two-sided", method="exact" if exact else "asymptotic").pvalue
+    r = rankdata(np.abs(d))
+    return float(p), int(np.sign(r[d > 0].sum() - r[d < 0].sum()))
 
 
 def pval(p):
@@ -232,6 +253,7 @@ def summary(rows, name, budget):
         "time_ms": 1000 * t.mean(), "f": f,
         "fe8_cens": np.where(np.isfinite(fe8), fe8, 2 * budget),
         "evals": int(rows[name][0]["evaluations"]),
+        "seeds": np.array([int(r["seed"]) for r in rows[name]]),
     }
 
 
@@ -263,19 +285,24 @@ def write_tables(rows, conf, used, tab_dir, budget):
     with open(os.path.join(tab_dir, "tab_summary.tex"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
 
-    # --- статистические тесты относительно базовой конфигурации
+    # --- парное сравнение с базовой конфигурацией: запуск с seed r сопоставляется с запуском
+    # GA-base с тем же seed. Итоговое f сравнивается в логарифмическом масштабе
+    # (разность lg f -- порядок отношения), число вычислений -- с цензурированием 2B.
     base = S["GA-base"]
-    lines = []
+    lines, P = [], {}
     for n in order:
         if n == "GA-base":
             continue
-        p_f = mannwhitneyu(S[n]["f"], base["f"], alternative="two-sided").pvalue
-        p_t = mannwhitneyu(S[n]["fe8_cens"], base["fe8_cens"], alternative="two-sided").pvalue
-        med_ratio = np.median(S[n]["f"]) / np.median(base["f"])
-        verdict_f = "лучше" if (p_f < 0.05 and med_ratio < 1) else ("хуже" if p_f < 0.05 else "н/р")
-        mt = np.median(S[n]["fe8_cens"]) / np.median(base["fe8_cens"])
-        verdict_t = "быстрее" if (p_t < 0.05 and mt < 1) else ("медленнее" if p_t < 0.05 else "н/р")
-        lines.append(f"{n} & {labels[n]} & {pval(p_f)} & {verdict_f} & {pval(p_t)} & {verdict_t} \\\\")
+        assert np.array_equal(S[n]["seeds"], base["seeds"]), f"{n}: seed не совпадают с GA-base"
+        dlg = np.log10(S[n]["f"]) - np.log10(base["f"])
+        p_f, sg_f = paired_test(np.log10(S[n]["f"]), np.log10(base["f"]))
+        p_t, sg_t = paired_test(S[n]["fe8_cens"], base["fe8_cens"])
+        P[n] = (p_f, p_t)
+        verdict_f = "н/р" if p_f >= 0.05 else ("лучше" if sg_f < 0 else "хуже")
+        verdict_t = "н/р" if p_t >= 0.05 else ("быстрее" if sg_t < 0 else "медленнее")
+        dm = round(float(np.median(dlg)), 2)
+        dm = "0.00" if dm == 0 else f"{dm:+.2f}"
+        lines.append(f"{n} & {labels[n]} & ${dm}$ & {pval(p_f)} & {verdict_f} & {pval(p_t)} & {verdict_t} \\\\")
     with open(os.path.join(tab_dir, "tab_tests.tex"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
 
@@ -317,6 +344,11 @@ def write_tables(rows, conf, used, tab_dir, budget):
             fh.write(m(f"Time{key}", f"{s['time_ms']:.1f}"))
         fixb = np.array([float(r["fe_to_1e-04"]) for r in rows["GA-fix-s0.005"]])
         fh.write(m("FixBReachFour", int(np.isfinite(fixb).sum())))
+        # p-значения парного сравнения, упоминаемые в тексте
+        pc = [p for n in ("GA-pc0.6", "GA-pc0") for p in P[n]]
+        fh.write(m("PcMinP", pval(min(pc))))
+        fh.write(m("LSadFP", pval(P["LS-1/5"][0])))
+        fh.write(m("LSadTP", pval(P["LS-1/5"][1])))
     return order
 
 

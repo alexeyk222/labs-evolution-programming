@@ -11,7 +11,7 @@ import sys
 from collections import defaultdict
 
 import numpy as np
-from scipy.stats import mannwhitneyu
+from scipy.stats import rankdata, wilcoxon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_style                                              # noqa: E402
@@ -34,6 +34,8 @@ def load_runs():
     with open(os.path.join(RES, "runs.csv"), encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             rows[r["config"]].append(r)
+    for k in rows:                                   # пары для парного критерия: по seed
+        rows[k].sort(key=lambda r: int(r["seed"]))
     return rows
 
 
@@ -50,6 +52,47 @@ def on_grid(fe, val, grid):
 
 def traj(hist, name, seeds, grid, key="best"):
     return np.array([on_grid(hist[f"{name}|{s}|fe"], hist[f"{name}|{s}|{key}"], grid) for s in seeds])
+
+
+def run_quantile(M, q):
+    """Квантиль уровня q (в процентах) по запускам (ось 0), линейная интерполяция как в
+    np.percentile. Значение inf означает, что у запуска ещё нет допустимого решения; такие
+    запуски считаются худшими. Квантиль определён, только если обе порядковые статистики,
+    между которыми ведётся интерполяция, конечны; иначе возвращается NaN."""
+    S = np.sort(M, axis=0)
+    h = (S.shape[0] - 1) * q / 100
+    lo, hi = int(np.floor(h)), int(np.ceil(h))
+    ok = np.isfinite(S[hi])                       # S[lo] <= S[hi], поэтому S[lo] тоже конечно
+    out = np.full(S.shape[1:], np.nan)
+    out[ok] = S[lo][ok] + (S[hi][ok] - S[lo][ok]) * (h - lo)
+    return out
+
+
+def paired_test(x, base):
+    """Двусторонний критерий знаковых рангов Уилкоксона для парных выборок.
+
+    Пара -- запуски двух конфигураций с одним seed. Нулевые разности исключаются; если модули
+    оставшихся разностей различны, p-значение вычисляется по точному распределению статистики,
+    иначе -- по нормальной аппроксимации с поправкой на совпадающие ранги. Возвращает
+    (p, направление): направление (+1 / -1) -- знак разности сумм рангов положительных и
+    отрицательных разностей x - base; если все пары совпадают, p = nan.
+    """
+    d = np.round(np.asarray(x, float) - np.asarray(base, float), 12)
+    d = d[d != 0]
+    if d.size == 0:
+        return np.nan, 0
+    exact = np.unique(np.abs(d)).size == d.size
+    p = wilcoxon(d, alternative="two-sided", method="exact" if exact else "asymptotic").pvalue
+    r = rankdata(np.abs(d))
+    return float(p), int(np.sign(r[d > 0].sum() - r[d < 0].sum()))
+
+
+def dfmt(x):
+    """Разность со знаком; целая печатается без дробной части, нулевая -- без знака."""
+    x = float(x)
+    if x == 0:
+        return "0"
+    return f"{x:+.0f}" if x == int(x) else f"{x:+.1f}"
 
 
 def pfmt(p):
@@ -72,11 +115,11 @@ def fig_convergence(hist, seeds, budget, opt, labels):
     for ax, (title, names) in zip(axes, panels):
         for j, n in enumerate(names):
             M = traj(hist, n, seeds, grid)
-            med = np.median(M, 0)
-            q1, q3 = np.percentile(M, 25, 0), np.percentile(M, 75, 0)
+            med, q1, q3 = (run_quantile(M, q) for q in (50, 25, 75))
+            # полоса заливается только там, где определены оба квартиля
+            band = np.isfinite(q1) & np.isfinite(q3)
+            ax.fill_between(grid, q1, q3, where=band, color=PALETTE[j], alpha=0.15, lw=0)
             ok = np.isfinite(med)
-            ax.fill_between(grid[ok], np.where(np.isfinite(q1), q1, np.nan)[ok],
-                            np.where(np.isfinite(q3), q3, 200)[ok], color=PALETTE[j], alpha=0.15, lw=0)
             ax.plot(grid[ok], med[ok], color=PALETTE[j], label=labels[n])
         ax.axhline(opt, color="k", ls="--", lw=0.8)
         ax.set_title(title)
@@ -180,26 +223,28 @@ def main():
                     fe=np.nanmedian(fe) if np.isfinite(fe).sum() * 2 >= fe.size else np.nan,
                     fe_c=np.where(np.isfinite(fe), fe, 2 * budget),
                     t=1000 * col(rows, n, "wall_time_s").mean(),
-                    gap=np.mean(c - opt))
+                    gap=np.mean(c - opt), seeds=col(rows, n, "seed"))
     with open(os.path.join(TAB, "tab_summary.tex"), "w", encoding="utf-8") as fh:
         for n in order:
             s = S[n]
             fe = "---" if not np.isfinite(s["fe"]) else rf"\num{{{int(s['fe'])}}}"
             fh.write(f"{n} & {s['best']:.0f} & {s['mean']:.2f} & {s['med']:.1f} & {s['std']:.2f} & "
                      f"{s['worst']:.0f} & {s['feas']}/30 & {s['hit']}/30 & {fe} & {s['t']:.0f} \\\\\n")
+    # Парное сравнение с GA-R: запуск с seed r сопоставляется с запуском GA-R с тем же seed.
     base = S["GA-R"]
+    P = {}
     with open(os.path.join(TAB, "tab_tests.tex"), "w", encoding="utf-8") as fh:
         for n in order[1:]:
-            if np.all(S[n]["c"] == base["c"]):
-                p1 = np.nan
-            else:
-                p1 = mannwhitneyu(S[n]["c"], base["c"], alternative="two-sided").pvalue
-            p2 = mannwhitneyu(S[n]["fe_c"], base["fe_c"], alternative="two-sided").pvalue
-            v1 = "н/р" if not np.isfinite(p1) or p1 >= 0.05 else ("хуже" if S[n]["med"] >= base["med"] else "лучше")
-            if not np.isfinite(p1):
-                v1 = "равны"
-            v2 = "н/р" if p2 >= 0.05 else ("медленнее" if np.median(S[n]["fe_c"]) > np.median(base["fe_c"]) else "быстрее")
-            fh.write(f"{n} & {labels[n]} & {pfmt(p1)} & {v1} & {pfmt(p2)} & {v2} \\\\\n")
+            assert np.array_equal(S[n]["seeds"], base["seeds"]), f"{n}: seed не совпадают с GA-R"
+            p1, sg1 = paired_test(S[n]["c"], base["c"])
+            p2, sg2 = paired_test(S[n]["fe_c"], base["fe_c"])
+            P[n] = (p1, p2)
+            v1 = "равны" if not np.isfinite(p1) else (
+                "н/р" if p1 >= 0.05 else ("хуже" if sg1 > 0 else "лучше"))
+            v2 = "равны" if not np.isfinite(p2) else (
+                "н/р" if p2 >= 0.05 else ("медленнее" if sg2 > 0 else "быстрее"))
+            dc = dfmt(np.median(S[n]["c"] - base["c"]))
+            fh.write(f"{n} & {labels[n]} & ${dc}$ & {pfmt(p1)} & {v1} & {pfmt(p2)} & {v2} \\\\\n")
 
     # ---------------- примеры решений
     first = np.array([inst.prefs[i, 0] for i in range(inst.n)])
@@ -268,6 +313,11 @@ def main():
     h_ga = rank_histogram(inst, a_ga)
     with open(os.path.join(TAB, "macros.tex"), "w", encoding="utf-8") as fh:
         fh.write(m("Opt", f"{opt:.0f}"))
+        # парное сравнение 1PX с UX по числу вычислений до оптимума (упоминается в тексте)
+        d_fe = S["GA-R-1PX"]["fe_c"] - base["fe_c"]
+        fh.write(m("OnePXFeP", pfmt(P["GA-R-1PX"][1])))
+        fh.write(m("OnePXSlower", int(np.sum(d_fe > 0))))
+        fh.write(m("OnePXFaster", int(np.sum(d_fe < 0))))
         fh.write(m("LB", f"{exact['relaxation_lower_bound']:.0f}"))
         fh.write(m("BBnodes", exact["bb_nodes"]))
         fh.write(m("LBconf", exact["relaxation_conflicts_violated"]))

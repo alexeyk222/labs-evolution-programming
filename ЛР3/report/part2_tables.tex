@@ -35,17 +35,18 @@
 
 \newcommand{\TabTests}{%
 \begin{table}[!htb]
-\caption{Сравнение с EP-base: p-значения двустороннего U-критерия Манна--Уитни
+\caption{Парное сравнение с EP-base (запуски с одинаковым номером $r$): медиана разности
+$\tilde\Delta$ и p-значения двустороннего критерия знаковых рангов Уилкоксона
 (н/р~--- различие не значимо при $\alpha = 0.05$)}
 \label{tab:tests}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llcccc@{}}
+\begin{tabular}{@{}llccccc@{}}
 \toprule
 \multirow{2}{*}{Конфигурация} & \multirow{2}{*}{Отличие от EP-base} &
-\multicolumn{2}{c}{$Q_{\text{test}}$} & \multicolumn{2}{c}{сложность $c$} \\
-\cmidrule(lr){3-4}\cmidrule(l){5-6}
- & & $p$ & вывод & $p$ & вывод \\
+\multicolumn{3}{c}{$Q_{\text{test}}$} & \multicolumn{2}{c}{сложность $c$} \\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+ & & $\tilde\Delta$ & $p$ & вывод & $p$ & вывод \\
 \midrule
 \tabinput{../results/tables/tab_tests.tex}
 \bottomrule

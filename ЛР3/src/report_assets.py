@@ -11,7 +11,7 @@ import sys
 from collections import defaultdict
 
 import numpy as np
-from scipy.stats import mannwhitneyu
+from scipy.stats import rankdata, wilcoxon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_style                                              # noqa: E402
@@ -57,6 +57,32 @@ def on_grid(fe, val, grid):
 
 def traj(hist, name, runs, grid, key):
     return np.array([on_grid(hist[f"{name}|{r}|fe"], hist[f"{name}|{r}|{key}"], grid) for r in runs])
+
+
+def paired_test(x, base):
+    """Двусторонний критерий знаковых рангов Уилкоксона для парных выборок.
+
+    Пара -- запуски двух конфигураций с одним номером r (один seed и один обучающий набор).
+    Нулевые разности исключаются; если модули оставшихся разностей различны, p-значение
+    вычисляется по точному распределению статистики, иначе -- по нормальной аппроксимации
+    с поправкой на совпадающие ранги. Возвращает (p, направление, число ненулевых разностей);
+    направление (+1 / -1) -- знак разности сумм рангов положительных и отрицательных
+    разностей; если все пары совпадают, p = nan.
+    """
+    d = np.round(np.asarray(x, float) - np.asarray(base, float), 12)
+    d = d[d != 0]
+    if d.size == 0:
+        return np.nan, 0, 0
+    exact = np.unique(np.abs(d)).size == d.size
+    p = wilcoxon(d, alternative="two-sided", method="exact" if exact else "asymptotic").pvalue
+    r = rankdata(np.abs(d))
+    return float(p), int(np.sign(r[d > 0].sum() - r[d < 0].sum())), int(d.size)
+
+
+def dfmt(x):
+    """Разность со знаком, округлённая до 0.001; нулевая печатается без знака."""
+    r = round(float(x), 3)
+    return "0.000" if r == 0 else f"{r:+.3f}"
 
 
 def pfmt(p):
@@ -325,7 +351,7 @@ def main():
         q = col(rows, n, "q_test")
         S[n] = dict(q=q, qtr=col(rows, n, "q_train"), c=col(rows, n, "complexity"),
                     full=col(rows, n, "full_test"), t=col(rows, n, "wall_time"),
-                    waste=col(rows, n, "wasted_test"))
+                    waste=col(rows, n, "wasted_test"), run=col(rows, n, "run"))
     with open(os.path.join(TAB, "tab_summary.tex"), "w", encoding="utf-8") as fh:
         for n in order:
             s = S[n]
@@ -338,20 +364,25 @@ def main():
                      f"{100 * np.median(s['full']):.1f} & {s['t'].mean():.1f} \\\\\n")
     B = S["EP-base"]
     labels = {e["name"]: e["label"] for e in conf["experiments"]}
+
+    def verdict(p, sign, equal="равна"):
+        if not np.isfinite(p):
+            return equal
+        return "н/р" if p >= 0.05 else ("выше" if sign > 0 else "ниже")
+
+    # Парное сравнение с EP-base: запуск r каждой конфигурации сопоставляется с запуском r
+    # базовой (один seed и один обучающий набор), см. paired_test.
+    P = {}
     with open(os.path.join(TAB, "tab_tests.tex"), "w", encoding="utf-8") as fh:
         for n in order[1:]:
             s = S[n]
-            p1 = mannwhitneyu(s["q"], B["q"], alternative="two-sided").pvalue
-            if np.all(s["c"] == B["c"]):
-                p2 = np.nan
-            else:
-                p2 = mannwhitneyu(s["c"], B["c"], alternative="two-sided").pvalue
-            v1 = "н/р" if p1 >= 0.05 else ("выше" if np.median(s["q"]) > np.median(B["q"]) else "ниже")
-            if p1 < 0.05 and np.median(s["q"]) == np.median(B["q"]):
-                v1 = "выше" if s["q"].mean() > B["q"].mean() else "ниже"
-            v2 = "равна" if not np.isfinite(p2) else ("н/р" if p2 >= 0.05 else
-                                                     ("выше" if s["c"].mean() > B["c"].mean() else "ниже"))
-            fh.write(f"{n} & {labels[n]} & {pfmt(p1)} & {v1} & {pfmt(p2)} & {v2} \\\\\n")
+            assert np.array_equal(s["run"], B["run"]), f"{n}: номера запусков не совпадают с EP-base"
+            P[n] = {k: paired_test(s[k], B[k]) for k in ("q", "qtr", "c")}
+            p1, sg1, _ = P[n]["q"]
+            p2, sg2, _ = P[n]["c"]
+            dmed = np.median(s["q"] - B["q"])
+            fh.write(f"{n} & {labels[n]} & ${dfmt(dmed)}$ & {pfmt(p1)} & {verdict(p1, sg1)} & "
+                     f"{pfmt(p2)} & {verdict(p2, sg2)} \\\\\n")
 
     # ---------------- базовые модели
     bl_order = [("Random", "случайная стратегия"), ("H1-T", "H1-T: перед препятствием разворот"),
@@ -410,9 +441,25 @@ def main():
                 M[f"{t}C{names[k]}"] = cnt
     # доля запусков базовой конфигурации, превзошедших ручной H-4 на тесте и на обучении
     M["BaseBeatHFour"] = int(np.sum(B["q"] >= base["H-4"]["q_test"]))
-    p_b = mannwhitneyu(S["EP-B60k"]["qtr"], B["qtr"], alternative="two-sided").pvalue
-    M["BigBTrainP"] = pfmt(p_b)
-    M["BigBTestP"] = pfmt(mannwhitneyu(S["EP-B60k"]["q"], B["q"], alternative="two-sided").pvalue)
+    # парное сравнение с EP-base: p-значения, медиана разности и число запусков,
+    # в которых конфигурация лучше (Up) или хуже (Down) EP-base с тем же номером
+    for n, t in tag.items():
+        if n == "EP-base":
+            continue
+        M[f"{t}TestP"] = pfmt(P[n]["q"][0])
+        M[f"{t}TrainP"] = pfmt(P[n]["qtr"][0])
+        M[f"{t}CP"] = pfmt(P[n]["c"][0])
+        for key, w in (("q", "Test"), ("qtr", "Train")):
+            d = np.round(S[n][key] - B[key], 12)
+            M[f"{t}{w}Diff"] = dfmt(np.median(d))
+            M[f"{t}{w}Up"] = int(np.sum(d > 0))
+            M[f"{t}{w}Down"] = int(np.sum(d < 0))
+            M[f"{t}{w}MaxUp"] = f"{d.max():.3f}"
+    # EP-B60k: запуски с неизменной пригодностью, в которых лучший автомат заменён
+    # нейтральным вариантом (та же F, другое поведение на тесте)
+    same_f = np.abs(col(rows, "EP-B60k", "fitness") - col(rows, "EP-base", "fitness")) < 1e-12
+    M["BigBSameF"] = int(same_f.sum())
+    M["BigBNeutral"] = int(np.sum(same_f & (S["EP-B60k"]["q"] != B["q"])))
 
     # ---------------- сравнение с ручным семейством на тех же обучающих наборах
     hands = [bl.hand_jump()] + [bl.hand_k(k) for k in range(2, 7)]
