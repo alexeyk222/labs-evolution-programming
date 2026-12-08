@@ -1,0 +1,84 @@
+% Таблицы и рисунки раздела результатов (подключаются из part2.tex)
+
+\newcommand{\TabBaselines}{%
+\begin{table}[!htb]
+\caption{Базовые модели на тестовом наборе (\num{1000} сред)}
+\label{tab:baselines}
+\centering\small
+\begin{tabular}{@{}L{9.0cm}cccc@{}}
+\toprule
+Модель & $c$ & $Q_{\text{test}}$ & \makecell{Убрано\\полностью, \%} & \makecell{Тактов без\\эффекта, \%} \\
+\midrule
+\tabinput{../results/tables/tab_baselines.tex}
+\bottomrule
+\end{tabular}
+\end{table}}
+
+\newcommand{\TabSummary}{%
+\begin{table}[!htb]
+\caption{Качество лучшего автомата на тестовом наборе по сериям из 30 запусков}
+\label{tab:summary}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+& \multicolumn{5}{c}{$Q_{\text{test}}$} & & & & \\
+\cmidrule(lr){2-6}
+Конфигурация & Лучшее & Среднее & Медиана & \makecell{Ст.\\откл.} & Худшее &
+\makecell{Медиана\\$Q_{\text{train}}$} & \makecell{$c$: медиана\\(диапазон)} &
+\makecell{Убрано\\полн., \%} & \makecell{Время\\запуска, с} \\
+\midrule
+\tabinput{../results/tables/tab_summary.tex}
+\bottomrule
+\end{tabular}
+\end{table}}
+
+\newcommand{\TabTests}{%
+\begin{table}[!htb]
+\caption{Сравнение с EP-base: p-значения двустороннего U-критерия Манна--Уитни
+(н/р~--- различие не значимо при $\alpha = 0.05$)}
+\label{tab:tests}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\multirow{2}{*}{Конфигурация} & \multirow{2}{*}{Отличие от EP-base} &
+\multicolumn{2}{c}{$Q_{\text{test}}$} & \multicolumn{2}{c}{сложность $c$} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+ & & $p$ & вывод & $p$ & вывод \\
+\midrule
+\tabinput{../results/tables/tab_tests.tex}
+\bottomrule
+\end{tabular}
+\end{table}}
+
+\newcommand{\TabByComplexity}{%
+\begin{table}[!htb]
+\caption{Качество автоматов в зависимости от сложности: все решения ЭП из групп
+<<ограничение сложности>> и <<штраф>> (270 запусков) и ручное семейство}
+\label{tab:bycomplexity}
+\centering\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$c$ & \makecell{Число\\решений ЭП} & \makecell{Медиана\\$Q_{\text{test}}$ (ЭП)} &
+\makecell{Лучшее\\$Q_{\text{test}}$ (ЭП)} & \makecell{Ручная стратегия\\(H1-J, H-$k$)} \\
+\midrule
+\tabinput{../results/tables/tab_bycomplexity.tex}
+\bottomrule
+\end{tabular}
+\end{table}}
+
+\newcommand{\TabSolutions}{%
+\begin{table}[!htb]
+\caption{Таблицы переходов четырёх синтезированных автоматов (медианные по $Q_{\text{test}}$
+запуски своих конфигураций); в ячейке~--- действие и следующее состояние}
+\label{tab:solutions}
+\centering\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Состояние & $\bar d\bar b$ & $\bar d b$ & $d\bar b$ & $d b$ \\
+\midrule
+\tabinput{../results/tables/tab_solutions.tex}
+\bottomrule
+\end{tabular}
+\end{table}}

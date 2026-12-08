@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Шрифты CMU для графиков: извлекаются из tectonic автоматически (src/plot_style.py)
+.fonts/
+
+# Служебные файлы сборки LaTeX (tectonic / xelatex)
+**/report/*.log
+*.aux
+*.out
+*.toc
+*.xdv
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# macOS
+.DS_Store

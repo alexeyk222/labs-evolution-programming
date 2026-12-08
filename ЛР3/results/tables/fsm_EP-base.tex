@@ -1,0 +1,19 @@
+\begin{tikzpicture}[>=Stealth, node distance=2cm, every node/.style={font=\footnotesize},
+  st/.style={circle, draw, thick, minimum size=9mm, inner sep=0pt},
+  lab/.style={fill=white, inner sep=1pt, align=center, font=\scriptsize}]
+\node[st, double] (q0) at (0.00,2.60) {$q_0$};
+\node[st] (q1) at (-2.60,0.00) {$q_1$};
+\node[st] (q2) at (-0.00,-2.60) {$q_2$};
+\node[st] (q3) at (2.60,-0.00) {$q_3$};
+\draw[->, thick] ($(q0.west)+(-0.7,0)$) -- (q0.west);
+\path[->] (q0) edge[bend left=18] node[lab, pos=0.5] {$\bar d\bar b$/F} (q1);
+\path[->] (q0) edge[bend left=18] node[lab, pos=0.5] {$\bar d b$/J\\$d\bar b$/S} (q3);
+\path[->] (q0) edge[loop above, looseness=6] node[lab, above] {$d b$/S} (q0);
+\path[->] (q1) edge[loop left, looseness=6] node[lab, left] {$\bar d\bar b$/F\\$d\bar b$/S} (q1);
+\path[->] (q1) edge[bend left=18] node[lab, pos=0.5] {$\bar d b$/J\\$d b$/S} (q0);
+\path[->] (q2) edge[bend left=8] node[lab, pos=0.5] {$\bar d\bar b$/F\\$\bar d b$/T} (q1);
+\path[->] (q2) edge[bend left=8] node[lab, pos=0.5] {$d\bar b$/J\\$d b$/S} (q0);
+\path[->] (q3) edge[bend left=8] node[lab, pos=0.5] {$\bar d\bar b$/F\\$d b$/S} (q1);
+\path[->] (q3) edge[bend left=8] node[lab, pos=0.5] {$\bar d b$/J} (q2);
+\path[->] (q3) edge[bend left=18] node[lab, pos=0.5] {$d\bar b$/S} (q0);
+\end{tikzpicture}

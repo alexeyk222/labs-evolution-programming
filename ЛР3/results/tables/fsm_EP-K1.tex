@@ -1,0 +1,7 @@
+\begin{tikzpicture}[>=Stealth, node distance=2cm, every node/.style={font=\footnotesize},
+  st/.style={circle, draw, thick, minimum size=9mm, inner sep=0pt},
+  lab/.style={fill=white, inner sep=1pt, align=center, font=\scriptsize}]
+\node[st, double] (q0) at (0.00,0.00) {$q_0$};
+\draw[->, thick] ($(q0.west)+(-0.7,0)$) -- (q0.west);
+\path[->] (q0) edge[loop above, looseness=6] node[lab, above] {$\bar d\bar b$/F\\$\bar d b$/J\\$d\bar b$/S\\$d b$/S} (q0);
+\end{tikzpicture}

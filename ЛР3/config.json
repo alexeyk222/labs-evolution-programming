@@ -1,0 +1,39 @@
+{
+  "variant": 8,
+  "track": "B",
+  "task": "стратегия одномерного робота-пылесоса в среде с препятствиями (конечный автомат)",
+  "env": {"L_min": 30, "L_max": 60, "mean_gap": 3.0, "p_wall": 0.2, "rho": 0.5, "tau": 2.5, "min_reach": 6},
+  "test_seed": 777,
+  "n_test": 1000,
+  "train_seed0": 1000,
+  "n_train": 100,
+  "runs": 30,
+  "seed0": 1,
+  "base": {
+    "pop_size": 50,
+    "max_evals": 20000,
+    "k_max": 6,
+    "k_init_max": 6,
+    "penalty": 0.005,
+    "q": 10,
+    "p_more": 0.5,
+    "structure": "variable"
+  },
+  "experiments": [
+    {"name": "EP-base",   "group": "base",      "label": "$K_{\\max}=6$, $\\lambda=0.005$ (базовая)", "override": {}},
+    {"name": "EP-K1",     "group": "kmax",      "label": "$K_{\\max}=1$",          "override": {"k_max": 1}},
+    {"name": "EP-K2",     "group": "kmax",      "label": "$K_{\\max}=2$",          "override": {"k_max": 2}},
+    {"name": "EP-K3",     "group": "kmax",      "label": "$K_{\\max}=3$",          "override": {"k_max": 3}},
+    {"name": "EP-K4",     "group": "kmax",      "label": "$K_{\\max}=4$",          "override": {"k_max": 4}},
+    {"name": "EP-K10",    "group": "kmax",      "label": "$K_{\\max}=10$",         "override": {"k_max": 10, "k_init_max": 6}},
+    {"name": "EP-L0",     "group": "penalty",   "label": "$\\lambda=0$",           "override": {"penalty": 0.0}},
+    {"name": "EP-L02",    "group": "penalty",   "label": "$\\lambda=0.02$",        "override": {"penalty": 0.02}},
+    {"name": "EP-L05",    "group": "penalty",   "label": "$\\lambda=0.05$",        "override": {"penalty": 0.05}},
+    {"name": "EP-fixed",  "group": "structure", "label": "фиксированная структура, $K=6$", "override": {"structure": "fixed"}},
+    {"name": "EP-N20",    "group": "ntrain",    "label": "$N_{\\text{train}}=20$",  "override": {}, "n_train": 20},
+    {"name": "EP-N50",    "group": "ntrain",    "label": "$N_{\\text{train}}=50$",  "override": {}, "n_train": 50},
+    {"name": "EP-N200",   "group": "ntrain",    "label": "$N_{\\text{train}}=200$", "override": {}, "n_train": 200},
+    {"name": "EP-B60k",   "group": "budget",    "label": "бюджет $B=\\num{60000}$", "override": {"max_evals": 60000}},
+    {"name": "RS",        "group": "baseline",  "label": "случайный поиск автоматов", "override": {}, "algorithm": "random_search"}
+  ]
+}

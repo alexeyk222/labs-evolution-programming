@@ -1,0 +1,59 @@
+% Диаграммы переходов автоматов Б, В, Г (таблицы переходов — results/tables/tab_solutions.tex).
+% Метка дуги: «вход/действие»; S — убрать, F — вперёд, T — развернуться, J — прыжок.
+\tikzset{
+  st/.style={circle, draw, thick, minimum size=10mm, inner sep=0pt, font=\small},
+  lab/.style={font=\scriptsize, inner sep=1.5pt, align=center},
+  tr/.style={->, >=Stealth, semithick},
+  init/.style={->, >=Stealth, thick},
+}
+\newcommand{\nb}{\bar d\bar b}
+\newcommand{\nB}{\bar d b}
+\newcommand{\Db}{d\bar b}
+\newcommand{\DB}{d b}
+
+\newcommand{\DiagB}{%
+\begin{tikzpicture}
+  \node[st, double] (q0) at (0,0) {$q_0$};
+  \node[st] (q1) at (4.6,0) {$q_1$};
+  \draw[init] (-1.2,-0.9) -- (q0);
+  \draw[tr] (q0) edge[bend left=28] node[lab, above] {$\nb$/F,\ $\nB$/T,\ $\DB$/F} (q1);
+  \draw[tr] (q1) edge[bend left=28] node[lab, below] {$\nB$/J} (q0);
+  \draw[tr] (q0) edge[loop left, looseness=7] node[lab, left] {$\Db$/S} (q0);
+  \draw[tr] (q1) edge[loop right, looseness=7] node[lab, right] {$\nb$/F\\ $\Db$/S\\ $\DB$/S} (q1);
+\end{tikzpicture}}
+
+\newcommand{\DiagV}{%
+\begin{tikzpicture}
+  \node[st, double] (q0) at (2.9,2.9) {$q_0$};
+  \node[st] (q1) at (0,0) {$q_1$};
+  \node[st] (q2) at (5.8,0) {$q_2$};
+  \draw[init] (2.9,4.1) -- (q0);
+  \draw[tr] (q1) edge[bend right=14] node[lab, below] {$\nB$/J} (q2);
+  \draw[tr] (q2) edge[bend right=14] node[lab, above] {$\nb$/F,\ $\Db$/S,\ $\DB$/S} (q1);
+  \draw[tr] (q2) edge[bend right=14] node[lab, right] {$\nB$/J} (q0);
+  \draw[tr] (q0) edge[bend right=14] node[lab, left, pos=0.55] {$\Db$/S} (q2);
+  \draw[tr] (q0) edge[bend right=14] node[lab, left, pos=0.45] {$\nb$/F\\ $\nB$/T\\ $\DB$/F} (q1);
+  \draw[tr] (q1) edge[bend right=14] node[lab, right, pos=0.5] {$\Db$/S} (q0);
+  \draw[tr] (q1) edge[loop left, looseness=7] node[lab, left] {$\nb$/F\\ $\DB$/S} (q1);
+\end{tikzpicture}}
+
+\newcommand{\DiagG}{%
+\begin{tikzpicture}
+  \node[st, double] (q0) at (0,3.6) {$q_0$};
+  \node[st] (q1) at (0,0) {$q_1$};
+  \node[st] (q2) at (6.4,0) {$q_2$};
+  \node[st] (q3) at (6.4,3.6) {$q_3$};
+  \draw[init] (-1.3,3.6) -- (q0);
+  % основная цепочка попыток прыжка: q1 -> q0 -> q3 -> q2 -> (разворот) q1
+  \draw[tr] (q1) edge[bend left=16] node[lab, left] {$\nB$/J\\ $\DB$/S} (q0);
+  \draw[tr] (q0) edge[bend left=10] node[lab, above] {$\nB$/J,\ $\Db$/S} (q3);
+  \draw[tr] (q3) edge[bend left=16] node[lab, right] {$\nB$/J} (q2);
+  \draw[tr] (q2) edge[bend left=10] node[lab, below] {$\nb$/F,\ $\nB$/T} (q1);
+  % возвраты
+  \draw[tr] (q0) edge[bend left=16] node[lab, right, pos=0.5] {$\nb$/F} (q1);
+  \draw[tr] (q3) edge[bend left=10] node[lab, below, pos=0.5] {$\Db$/S} (q0);
+  \draw[tr] (q3) -- node[lab, pos=0.22, above right=-1pt] {$\nb$/F,\ $\DB$/S} (q1);
+  \draw[tr] (q2) -- node[lab, pos=0.22, below right=-1pt] {$\Db$/J,\ $\DB$/S} (q0);
+  \draw[tr] (q0) edge[loop above, looseness=7] node[lab, above] {$\DB$/S} (q0);
+  \draw[tr] (q1) edge[loop below, looseness=7] node[lab, below] {$\nb$/F,\ $\Db$/S} (q1);
+\end{tikzpicture}}

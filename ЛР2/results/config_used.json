@@ -1,0 +1,122 @@
+{
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "budget_evals": 20000,
+  "optimum": 30.0,
+  "configs": {
+    "GA-R": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "uniform",
+      "mutation": "reassign",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "repair",
+      "penalty": 50.0
+    },
+    "GA-P5": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "uniform",
+      "mutation": "reassign",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "penalty",
+      "penalty": 5.0
+    },
+    "GA-P50": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "uniform",
+      "mutation": "reassign",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "penalty",
+      "penalty": 50.0
+    },
+    "GA-R-M2": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "uniform",
+      "mutation": "swap",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "repair",
+      "penalty": 50.0
+    },
+    "GA-R-M3": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "uniform",
+      "mutation": "mixed",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "repair",
+      "penalty": 50.0
+    },
+    "GA-R-1PX": {
+      "pop_size": 50,
+      "max_evals": 20000,
+      "n_elite": 2,
+      "tournament_k": 2,
+      "p_crossover": 0.9,
+      "crossover": "one_point",
+      "mutation": "reassign",
+      "p_mutation": 1.0,
+      "p_more": 0.5,
+      "constraints": "repair",
+      "penalty": 50.0
+    },
+    "Greedy-MS": {
+      "max_evals": 20000
+    },
+    "Rand-R": {
+      "max_evals": 20000
+    }
+  }
+}

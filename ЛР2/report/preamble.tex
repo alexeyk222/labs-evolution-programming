@@ -1,0 +1,122 @@
+% ---------------------------------------------------------------
+% Общая преамбула отчётов (компиляция: tectonic report.tex
+% или xelatex report.tex — нужен XeLaTeX/LuaLaTeX и шрифты CMU)
+% ---------------------------------------------------------------
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf,ItalicFont=cmunti.otf,BoldItalicFont=cmunbi.otf]
+\setsansfont{cmunss.otf}[BoldFont=cmunsx.otf,ItalicFont=cmunsi.otf,BoldItalicFont=cmunso.otf]
+\setmonofont{cmuntt.otf}[BoldFont=cmuntb.otf,ItalicFont=cmunit.otf]
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable,multirow,array,makecell}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{siunitx}
+\sisetup{exponent-product=\cdot, group-minimum-digits=5, group-separator={\,},
+         retain-explicit-plus=false, round-mode=none}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{setspace}
+\setstretch{1.2}
+\usepackage{indentfirst}
+\setlength{\parindent}{1.25cm}
+\setlength{\emergencystretch}{3em}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.9cm,labelsep=0.3cm}
+\setlist[enumerate]{label=\arabic*)}
+\setlist[itemize]{label=--}
+\setlist[2]{leftmargin=0.9cm}
+% русские буквенные метки перечислений (по ГОСТ: без ё, з, й, о, ч, ъ, ы, ь)
+\makeatletter
+\def\@rusalph#1{\ifcase#1\or а\or б\or в\or г\or д\or е\or ж\or и\or к\or л\or м\or н\or п\or р\or с\or т\or у\or ф\or х\or ц\or ш\or щ\or э\or ю\or я\fi}
+\def\rusalph#1{\expandafter\@rusalph\csname c@#1\endcsname}
+\AddEnumerateCounter{\rusalph}{\@rusalph}{ж}
+\makeatother
+
+
+\usepackage[font=small,labelsep=endash,justification=centering]{caption}
+\captionsetup[figure]{name=Рисунок}
+\captionsetup[table]{name=Таблица,justification=raggedright,singlelinecheck=false,
+                     position=top,skip=4pt}
+
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{\parindent}{14pt}{8pt}
+\titlespacing*{\subsection}{\parindent}{10pt}{5pt}
+\titlespacing*{\subsubsection}{\parindent}{8pt}{4pt}
+
+\usepackage{tocloft}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cfttoctitlefont}{\hfill\large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.misc,arrows.meta,positioning,calc,fit,automata}
+\tikzset{
+  >={Stealth[length=2.2mm]},
+  fc/.style={draw,thick,align=flush center,font=\small,minimum height=8mm,text width=62mm},
+  fcterm/.style={fc,rounded rectangle,text width=40mm,fill=gray!8},
+  fcproc/.style={fc,rectangle,fill=white},
+  fcio/.style={fc,trapezium,trapezium left angle=72,trapezium right angle=108,
+               trapezium stretches body,text width=50mm},
+  fcdec/.style={fc,diamond,aspect=2.6,text width=34mm,inner sep=1pt,fill=gray!8},
+  fcline/.style={thick,->},
+}
+
+\usepackage[hidelinks,unicode]{hyperref}
+\usepackage{amsthm}
+\newtheorem{statement}{Утверждение}
+\theoremstyle{definition}
+\newtheorem{definition}{Определение}
+
+% \input внутри tabular: примитив, чтобы \bottomrule не оказался <<misplaced>>
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{14pt plus 2fil}\setlength{\@fpbot}{0pt plus 1fil}\makeatother
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\va}{\mathbf{a}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\med}{med}
+
+% ---------------- титульный лист ----------------
+\newcommand{\maketitlepage}[4]{% #1 номер ЛР, #2 тема, #3 строка варианта, #4 доп. строка
+\begin{titlepage}
+\begin{center}
+\setstretch{1.0}
+{\small МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РОССИЙСКОЙ ФЕДЕРАЦИИ\\[2pt]
+ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ АВТОНОМНОЕ ОБРАЗОВАТЕЛЬНОЕ\\ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ\\[2pt]
+<<НАЦИОНАЛЬНЫЙ ИССЛЕДОВАТЕЛЬСКИЙ ЯДЕРНЫЙ УНИВЕРСИТЕТ <<МИФИ>>>>\\ (НИЯУ МИФИ)}
+
+\vspace*{0.30\textheight}
+{\large\bfseries ОТЧЁТ\\[4pt] о лабораторной работе №\,#1}\\[10pt]
+{\large <<#2>>}\\[10pt]
+по дисциплине <<Эволюционное программирование\\ и генетические алгоритмы>>\\[14pt]
+#3\\[2pt] #4
+
+\vfill
+\begin{flushright}
+\begin{tabular}{@{}l@{\hspace{8mm}}l@{}}
+Выполнил: & студент группы \StudentGroup\\
+          & \StudentName \\[3mm]
+          & \underline{\hspace{40mm}} \\[8mm]
+Проверил: & Душкин Р.\,В. \\[3mm]
+          & \underline{\hspace{40mm}} \\
+\end{tabular}
+\end{flushright}
+\vspace{18mm}
+Москва~--- 2026
+\end{center}
+\end{titlepage}
+\setcounter{page}{2}
+}
+
+% барьер для плавающих объектов перед каждым разделом (после titlesec)
+\usepackage[section]{placeins}

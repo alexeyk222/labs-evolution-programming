@@ -1,0 +1,45 @@
+{
+  "variant": 8,
+  "function": "zakharov",
+  "dimension": 7,
+  "bounds": [-5.0, 10.0],
+  "budget_evals": 20000,
+  "runs": 30,
+  "seed0": 1,
+  "targets": [1e-4, 1e-8],
+  "base": {
+    "pop_size": 50,
+    "n_elite": 2,
+    "selection": "tournament",
+    "tournament_k": 3,
+    "rank_pressure": 1.8,
+    "p_crossover": 0.9,
+    "sbx_eta": 15.0,
+    "p_mutation": null,
+    "mutation_scale": 0.05,
+    "adaptive_mutation": true,
+    "adapt_factor": 0.85,
+    "target_success": 0.2
+  },
+  "experiments": [
+    {"name": "GA-base",     "group": "base",      "label": "Базовая: адаптивный $s$, $\\mu=50$, турнир $k=3$, $p_c=0.9$", "override": {}},
+
+    {"name": "GA-fix-s0.05",  "group": "mutation", "label": "фиксированный $s=0.05$",  "override": {"adaptive_mutation": false, "mutation_scale": 0.05}},
+    {"name": "GA-fix-s0.005", "group": "mutation", "label": "фиксированный $s=0.005$", "override": {"adaptive_mutation": false, "mutation_scale": 0.005}},
+
+    {"name": "GA-mu30",  "group": "population", "label": "$\\mu=30$",  "override": {"pop_size": 30}},
+    {"name": "GA-mu100", "group": "population", "label": "$\\mu=100$", "override": {"pop_size": 100}},
+
+    {"name": "GA-k2",   "group": "selection", "label": "турнир $k=2$",  "override": {"tournament_k": 2}},
+    {"name": "GA-k5",   "group": "selection", "label": "турнир $k=5$",  "override": {"tournament_k": 5}},
+    {"name": "GA-rank", "group": "selection", "label": "ранговая, $s_r=1.8$", "override": {"selection": "rank"}},
+
+    {"name": "GA-pc0.6", "group": "crossover", "label": "$p_c=0.6$", "override": {"p_crossover": 0.6}},
+    {"name": "GA-pc0",   "group": "crossover", "label": "$p_c=0$ (без рекомбинации)", "override": {"p_crossover": 0.0}}
+  ],
+  "baselines": [
+    {"name": "RS",       "label": "случайная выборка"},
+    {"name": "LS-fixed", "label": "(1+1)-поиск, фиксированный шаг $s=0.05$"},
+    {"name": "LS-1/5",   "label": "(1+1)-поиск, правило 1/5"}
+  ]
+}

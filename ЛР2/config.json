@@ -1,0 +1,33 @@
+{
+  "variant": 8,
+  "task": "назначение студентов на проекты",
+  "instance": "data/instance.json",
+  "instance_seed": 2026,
+  "budget_evals": 20000,
+  "runs": 30,
+  "seed0": 1,
+  "base": {
+    "pop_size": 50,
+    "n_elite": 2,
+    "tournament_k": 2,
+    "p_crossover": 0.9,
+    "crossover": "uniform",
+    "mutation": "reassign",
+    "p_mutation": 1.0,
+    "p_more": 0.5,
+    "constraints": "repair",
+    "penalty": 50.0
+  },
+  "experiments": [
+    {"name": "GA-R",      "group": "base",        "label": "ремонт, UX, M1 (базовая)",       "override": {}},
+    {"name": "GA-P5",     "group": "constraints", "label": "штраф, $\\lambda=5$",            "override": {"constraints": "penalty", "penalty": 5.0}},
+    {"name": "GA-P50",    "group": "constraints", "label": "штраф, $\\lambda=50$",           "override": {"constraints": "penalty", "penalty": 50.0}},
+    {"name": "GA-R-M2",   "group": "mutation",    "label": "мутация M2 (обмен)",              "override": {"mutation": "swap"}},
+    {"name": "GA-R-M3",   "group": "mutation",    "label": "мутация M3 (смесь M1 и M2)",      "override": {"mutation": "mixed"}},
+    {"name": "GA-R-1PX",  "group": "crossover",   "label": "одноточечный кроссовер",          "override": {"crossover": "one_point"}}
+  ],
+  "baselines": [
+    {"name": "Greedy-MS", "label": "жадная эвристика, мультистарт"},
+    {"name": "Rand-R",    "label": "случайный допустимый поиск"}
+  ]
+}
